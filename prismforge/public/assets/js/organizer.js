@@ -1,0 +1,7 @@
+(()=>{const T=localStorage.prismforge_token,$=s=>document.querySelector(s),H={Authorization:'Bearer '+T},n=v=>'₦'+Number(v||0).toLocaleString();
+if(!T)return location.href='login.html?next=organizer.html';
+async function load(){try{const[o,e]=await Promise.all([fetch('/api/organizer/overview',{headers:H}),fetch('/api/organizer/events',{headers:H})]);if(o.status===401||o.status===403){localStorage.removeItem('prismforge_token');return location.href='login.html?next=organizer.html'}
+const ov=await o.json(),ev=(await e.json()).events||[];$('#m-net').textContent=n(ov.netRevenue);$('#m-fee').textContent='after '+n(ov.serviceCharge)+' service charge (10%)';$('#m-tix').textContent=ov.ticketsSold;$('#m-ev').textContent=ov.events;$('#m-gross').textContent=n(ov.grossRevenue);
+const tb=$('#ev-rows');tb.textContent='';if(!ev.length){tb.innerHTML='<tr><td colspan="4">No events yet. Click “+ Create event” to start.</td></tr>';return}
+ev.forEach(x=>{const tr=document.createElement('tr');[x.title,new Date(x.startsAt).toLocaleDateString(),x.sold].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});const td=document.createElement('td'),s=document.createElement('span');s.className='status'+(x.status==='PUBLISHED'?' live-status':'');s.textContent=x.status;td.append(s);tr.append(td);tb.append(tr)})}catch{$('#ev-rows').innerHTML='<tr><td colspan="4">Cannot reach the server.</td></tr>'}}
+load();document.addEventListener('pf:event-created',load)})();
