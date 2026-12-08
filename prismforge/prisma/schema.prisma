@@ -81,6 +81,10 @@ model Contest {
   slug         String       @unique
   title        String
   description  String       @default("")
+  about        String       @default("")
+  rules        String       @default("")
+  eventType    String       @default("Pageant")
+  categories   Category[]
   pricePerVote Int
   startsAt     DateTime
   endsAt       DateTime
@@ -88,10 +92,22 @@ model Contest {
   contestants  Contestant[]
 }
 
+model Category {
+  id          String       @id @default(cuid())
+  name        String
+  description String       @default("")
+  contestId   String
+  contest     Contest      @relation(fields: [contestId], references: [id])
+  contestants Contestant[]
+}
+
 model Contestant {
   id           String            @id @default(cuid())
   name         String
   bio          String            @default("")
+  photoUrl     String?
+  categoryId   String?
+  category     Category?         @relation(fields: [categoryId], references: [id])
   votes        Int               @default(0)
   contestId    String
   contest      Contest           @relation(fields: [contestId], references: [id])
