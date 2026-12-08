@@ -39,3 +39,8 @@ Payment security: keep `PAYSTACK_SECRET_KEY` server-side, verify webhook signatu
 - `POST /api/assistant` — `{question, lang}` returns `{answer}`
 - `GET /api/admin/overview`, `GET /api/admin/users`, `PATCH /api/admin/events/:id/status` — ADMIN role only
 - `POST /api/events` must reject requests without `acceptedTerms:true` and apply the 10% service charge when computing payouts.
+
+## Voting events v3
+- `GET /api/voting` light list (eventType, counts). `GET /api/voting/:slug` full event with categories and contestants.
+- `POST /api/voting` (organizer) `{title,eventType,description,about,rules,pricePerVote,startsAt,endsAt,acceptedTerms:true,categories:[{name,description,contestants:[{name,bio,photoUrl}]}]}`
+- `GET /api/organizer/contests` the organizer's voting events.

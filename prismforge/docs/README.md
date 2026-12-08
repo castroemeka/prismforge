@@ -20,7 +20,7 @@ This version extends the Stage 1 responsive frontend with a Node/Express + Postg
 3. Run `npm install`.
 4. Run `npx prisma generate`.
 5. Run `npx prisma migrate dev --name init`.
-6. Run `npm run seed`.
+6. Run `npx prisma migrate dev --name add_categories` locally (or `npx prisma migrate deploy` on your host) because the schema changed.
 7. Run `npm start` and open `http://localhost:3000`.
 
 Demo credentials after seeding:

@@ -1,114 +1,106 @@
-generator client {
-  provider = "prisma-client-js"
-}
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"
+  url = env("DATABASE_URL") }
 
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-
-model User {
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
-  phone        String?
+model User { id String @id @default(cuid())
+  name String
+  email String @unique
+  phone String?
   passwordHash String
-  role         String   @default("VOTER") // VOTER | ORGANIZER | ADMIN
-  createdAt    DateTime @default(now())
-  events       Event[]
-  orders       Order[]
-}
+  role String @default("VOTER") // VOTER | ORGANIZER | ADMIN
+  createdAt DateTime @default(now())
+  events Event[]
+  orders Order[] }
 
-model Event {
-  id              String       @id @default(cuid())
-  slug            String       @unique
-  title           String
-  venue           String
-  startsAt        DateTime
-  status          String       @default("PUBLISHED") // DRAFT | PUBLISHED | SUSPENDED
-  termsVersion    String
+model Event { id String @id @default(cuid())
+  slug String @unique
+  title String
+  venue String
+  startsAt DateTime
+  status String @default("PUBLISHED") // DRAFT | PUBLISHED | SUSPENDED
+  termsVersion String
   termsAcceptedAt DateTime
-  organizerId     String
-  organizer       User         @relation(fields: [organizerId], references: [id])
-  ticketTypes     TicketType[]
-  orders          Order[]
-  createdAt       DateTime     @default(now())
-}
+  organizerId String
+  organizer User @relation(fields: [organizerId], references: [id])
+  ticketTypes TicketType[]
+  orders Order[]
+  createdAt DateTime @default(now()) }
 
-model TicketType {
-  id       String   @id @default(cuid())
-  name     String
-  price    Int      // naira
+model TicketType { id String @id @default(cuid())
+  name String
+  price Int // naira
   quantity Int
-  sold     Int      @default(0)
-  eventId  String
-  event    Event    @relation(fields: [eventId], references: [id])
-  tickets  Ticket[]
-  orders   Order[]
-}
+  sold Int @default(0)
+  eventId String
+  event Event @relation(fields: [eventId], references: [id])
+  tickets Ticket[]
+  orders Order[] }
 
-model Order {
-  id           String     @id @default(cuid())
-  reference    String     @unique
-  email        String
-  quantity     Int
-  amount       Int        // naira, gross
-  serviceFee   Int        // 10% of amount
-  status       String     @default("PENDING") // PENDING | PAID | FAILED
-  userId       String
-  user         User       @relation(fields: [userId], references: [id])
-  eventId      String
-  event        Event      @relation(fields: [eventId], references: [id])
+model Order { id String @id @default(cuid())
+  reference String @unique
+  email String
+  quantity Int
+  amount Int // naira, gross
+  serviceFee Int // 10% of amount
+  status String @default("PENDING") // PENDING | PAID | FAILED
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  eventId String
+  event Event @relation(fields: [eventId], references: [id])
   ticketTypeId String
-  ticketType   TicketType @relation(fields: [ticketTypeId], references: [id])
-  tickets      Ticket[]
-  createdAt    DateTime   @default(now())
-}
+  ticketType TicketType @relation(fields: [ticketTypeId], references: [id])
+  tickets Ticket[]
+  createdAt DateTime @default(now()) }
 
-model Ticket {
-  id           String     @id @default(cuid())
-  code         String     @unique
-  status       String     @default("VALID") // VALID | USED
-  scannedAt    DateTime?
-  orderId      String
-  order        Order      @relation(fields: [orderId], references: [id])
+model Ticket { id String @id @default(cuid())
+  code String @unique
+  status String @default("VALID") // VALID | USED
+  scannedAt DateTime?
+  orderId String
+  order Order @relation(fields: [orderId], references: [id])
   ticketTypeId String
-  ticketType   TicketType @relation(fields: [ticketTypeId], references: [id])
-}
+  ticketType TicketType @relation(fields: [ticketTypeId], references: [id]) }
 
-model Contest {
-  id           String       @id @default(cuid())
-  slug         String       @unique
-  title        String
-  description  String       @default("")
+model Contest { id String @id @default(cuid())
+  slug String @unique
+  title String
+  description String @default("")
+  about String @default("")
+  rules String @default("")
+  eventType String @default("Pageant")
+  categories Category[]
   pricePerVote Int
-  startsAt     DateTime
-  endsAt       DateTime
-  organizerId  String
-  contestants  Contestant[]
-}
+  startsAt DateTime
+  endsAt DateTime
+  organizerId String
+  contestants Contestant[] }
 
-model Contestant {
-  id           String            @id @default(cuid())
-  name         String
-  bio          String            @default("")
-  votes        Int               @default(0)
-  contestId    String
-  contest      Contest           @relation(fields: [contestId], references: [id])
-  transactions VoteTransaction[]
-}
+model Category { id String @id @default(cuid())
+  name String
+  description String @default("")
+  contestId String
+  contest Contest @relation(fields: [contestId], references: [id])
+  contestants Contestant[] }
 
-model VoteTransaction {
-  id           String     @id @default(cuid())
-  reference    String     @unique
-  email        String
-  quantity     Int
-  amount       Int
-  status       String     @default("PENDING") // PENDING | PAID | FAILED
-  ip           String?
+model Contestant { id String @id @default(cuid())
+  name String
+  bio String @default("")
+  photoUrl String?
+  categoryId String?
+  category Category? @relation(fields: [categoryId], references: [id])
+  votes Int @default(0)
+  contestId String
+  contest Contest @relation(fields: [contestId], references: [id])
+  transactions VoteTransaction[] }
+
+model VoteTransaction { id String @id @default(cuid())
+  reference String @unique
+  email String
+  quantity Int
+  amount Int
+  status String @default("PENDING") // PENDING | PAID | FAILED
+  ip String?
   contestantId String
-  contestant   Contestant @relation(fields: [contestantId], references: [id])
-  createdAt    DateTime   @default(now())
-
-  @@index([contestantId, status])
-}
+  contestant Contestant @relation(fields: [contestantId], references: [id])
+  createdAt DateTime @default(now())
+  @@index([contestantId, status]) }
