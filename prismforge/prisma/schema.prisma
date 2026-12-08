@@ -1,7 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String?
+  passwordHash String
+  role         String   @default("VOTER") // VOTER | ORGANIZER | ADMIN
+  createdAt    DateTime @default(now())
+  events       Event[]
+  orders       Order[]
+}
+
+model Event {
+  id              String       @id @default(cuid())
+  slug            String       @unique
+  title           String
+  venue           String
+  startsAt        DateTime
+  status          String       @default("PUBLISHED") // DRAFT | PUBLISHED | SUSPENDED
+  termsVersion    String
+  termsAcceptedAt DateTime
+  organizerId     String
+  organizer       User         @relation(fields: [organizerId], references: [id])
+  ticketTypes     TicketType[]
+  orders          Order[]
+  createdAt       DateTime     @default(now())
+}
+
 model TicketType {
   id       String   @id @default(cuid())
   name     String
-  price    Int      // naira
+  price    Int // naira
   quantity Int
   sold     Int      @default(0)
   eventId  String
@@ -15,8 +52,8 @@ model Order {
   reference    String     @unique
   email        String
   quantity     Int
-  amount       Int        // naira, gross
-  serviceFee   Int        // 10% of amount
+  amount       Int // naira, gross
+  serviceFee   Int // 10% of amount
   status       String     @default("PENDING") // PENDING | PAID | FAILED
   userId       String
   user         User       @relation(fields: [userId], references: [id])
@@ -44,10 +81,6 @@ model Contest {
   slug         String       @unique
   title        String
   description  String       @default("")
-  about        String       @default("")
-  rules        String       @default("")
-  eventType    String       @default("Pageant")
-  categories   Category[]
   pricePerVote Int
   startsAt     DateTime
   endsAt       DateTime
@@ -55,22 +88,10 @@ model Contest {
   contestants  Contestant[]
 }
 
-model Category {
-  id          String       @id @default(cuid())
-  name        String
-  description String       @default("")
-  contestId   String
-  contest     Contest      @relation(fields: [contestId], references: [id])
-  contestants Contestant[]
-}
-
 model Contestant {
   id           String            @id @default(cuid())
   name         String
   bio          String            @default("")
-  photoUrl     String?
-  categoryId   String?
-  category     Category?         @relation(fields: [categoryId], references: [id])
   votes        Int               @default(0)
   contestId    String
   contest      Contest           @relation(fields: [contestId], references: [id])
