@@ -47,3 +47,6 @@ Helmet headers + CSP, rate limits (global, login, payments, support), zod valida
 
 ## Admin access
 Admin page: `/admin.html`. Sign up normally, then run `npm run make-admin -- your@email.com` on the server, log out and in again: you land on the admin page. (`npm run seed` also creates admin@prismforge.local with the printed demo password; change or delete it in production.)
+
+## Organizer workspace (v4)
+`public/organizer.html` + `assets/js/organizer.js` + `assets/css/dashboard.css`. Real data: contests, revenue, transactions, profile, password, support form. Local/sample data: withdrawals, bank details, collections, certificates, referrals. Fill `SUPPORT.whatsapp` and `SUPPORT.phone` at the top of organizer.js. Schema changed again: run `npx prisma migrate dev --name contest_banner_ranking` (or `npx prisma db push`).

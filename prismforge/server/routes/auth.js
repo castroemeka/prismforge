@@ -2,7 +2,7 @@ const r = require('express').Router(); const { z } = require('zod'); const bcryp
 const { prisma, auth } = require('../lib');
 const limit = rl.rateLimit({ windowMs: 15 * 60000, limit: 10, message: { error: 'Too many attempts. Try again in 15 minutes.' } });
 const sign = u => jwt.sign({ id: u.id, role: u.role }, process.env.JWT_SECRET, { expiresIn: '2h' });
-const pub = u => ({ id: u.id, name: u.name, email: u.email, role: u.role });
+const pub = u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone || '', role: u.role });
 r.post('/auth/register', limit, async (req, res) => {
   const b = z.object({ name: z.string().min(2).max(80), email: z.email(), password: z.string().min(10).max(100), phone: z.string().max(20).optional(), role: z.enum(['VOTER', 'ORGANIZER']).default('VOTER') }).safeParse(req.body);
   if (!b.success) return res.status(400).json({ error: 'Check your details. Password needs at least 10 characters.' });
@@ -18,4 +18,17 @@ r.post('/auth/login', limit, async (req, res) => {
   res.json({ token: sign(u), user: pub(u) });
 });
 r.get('/me', auth, async (req, res) => res.json({ user: pub(await prisma.user.findUnique({ where: { id: req.user.id } })) }));
+r.patch('/me', auth, async (req, res) => {
+  const b = z.object({ name: z.string().min(2).max(80).optional(), phone: z.string().max(20).optional() }).safeParse(req.body);
+  if (!b.success) return res.status(400).json({ error: 'Check your name and phone number' });
+  res.json({ user: pub(await prisma.user.update({ where: { id: req.user.id }, data: b.data })) });
+});
+r.post('/auth/change-password', limit, auth, async (req, res) => {
+  const b = z.object({ current: z.string().max(100), next: z.string().min(10).max(100) }).safeParse(req.body);
+  if (!b.success) return res.status(400).json({ error: 'New password needs at least 10 characters' });
+  const u = await prisma.user.findUnique({ where: { id: req.user.id } });
+  if (!(await bcrypt.compare(b.data.current, u.passwordHash))) return res.status(400).json({ error: 'Current password is incorrect' });
+  await prisma.user.update({ where: { id: u.id }, data: { passwordHash: await bcrypt.hash(b.data.next, 12) } });
+  res.json({ ok: true });
+});
 module.exports = r;
