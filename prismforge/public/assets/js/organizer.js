@@ -91,7 +91,7 @@ function wireSettings(){const bind=(id,fn)=>$(id).addEventListener('submit',asyn
 bind('#fprof',async d=>{ME=(await API('/api/me',{method:'PATCH',body:JSON.stringify({name:d.name,phone:d.phone})})).user;paintUser();toast('Profile saved')});
 bind('#fbank',async(d,f)=>{const bankName=f.bank.selectedOptions[0].textContent;await API('/api/organizer/bank',{method:'PUT',body:JSON.stringify({bankCode:d.bank,bankName,accountNumber:d.number,password:d.password})});await reload();route();toast('Bank account saved: '+BANK.accountName)});
 bind('#fnp',async(d,f)=>{wr('pf_np',Object.fromEntries(['votes','payments','withdrawals','news'].map(k=>[k,f[k].checked])));toast('Preferences saved')});
-bind('#fpw',async(d,f)=>{await API('/api/auth/change-password',{method:'POST',body:JSON.stringify({current:d.current,next:d.next})});f.reset();toast('Password changed')})}
+bind('#fpw',async(d,f)=>{const r=await API('/api/auth/change-password',{method:'POST',body:JSON.stringify({current:d.current,next:d.next})});LS.setItem('prismforge_token',r.token);toast('Password changed');setTimeout(()=>location.reload(),1200)})}
 function wireContact(){$('#fsup').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,d=Object.fromEntries(new FormData(f));try{const r=await fetch('/api/support',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:ME.name,email:ME.email,subject:d.subject,message:d.message})}),j=await r.json();if(!r.ok)throw Error(j.error);f.reset();toast('Message sent. We will reply by email.')}catch(x){toast(x.message)}})}
 /* ---------- shell ---------- */
 function paintUser(){$('#pnm').textContent=ME.name;$('#pav').textContent=(ME.name||'O')[0].toUpperCase()}
