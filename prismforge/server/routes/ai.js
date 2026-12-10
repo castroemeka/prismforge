@@ -58,6 +58,6 @@ router.post('/assistant', limiter(15, 60000), async (req, res) => {
     if (!q.trim()) return res.status(400).json({ error: 'Question required' });
     const lang = LANGS[req.body.lang] || 'English';
     res.json({ answer: await claude(KB + `\nAnswer in ${lang}.`, q, 400) });
-  } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
+  } catch (e) { console.error(e); res.status(e.status || 500).json({ error: 'The assistant is unavailable right now' }); }
 });
 module.exports = router;

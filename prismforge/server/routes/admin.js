@@ -1,15 +1,7 @@
 // Admin API (ADMIN role only). Matches prisma/schema.prisma.
 const router = require('express').Router();
-const jwt = require('jsonwebtoken');
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
-
-function auth(req, res, next) {
-  const t = (req.get('authorization') || '').replace('Bearer ', '');
-  try { req.user = jwt.verify(t, process.env.JWT_SECRET); next(); } catch { res.status(401).json({ error: 'Login required' }); }
-}
-const adminOnly = (req, res, next) => req.user?.role === 'ADMIN' ? next() : res.status(403).json({ error: 'Admins only' });
-router.use(auth, adminOnly);
+const { prisma, auth, role } = require('../lib');
+router.use(auth, role('ADMIN'));
 
 router.get('/overview', async (_q, r) => {
   const [users, events, orders, votes] = await Promise.all([prisma.user.count(), prisma.event.count(), prisma.order.count(), prisma.voteTransaction.count({ where: { status: 'PAID' } })]);

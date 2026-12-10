@@ -5,6 +5,7 @@ const initLimit = rl.rateLimit({ windowMs: 10 * 60000, limit: 12, message: { err
 const cb = () => (process.env.PAYSTACK_CALLBACK_URL || (process.env.APP_URL || 'http://localhost:3000') + '/api/payments/callback');
 const init = (email, amount, reference, metadata) => paystack('/transaction/initialize', { email, amount: amount * 100, currency: 'NGN', reference, callback_url: cb(), channels: CHANNELS, metadata });
 
+const checkLimit = rl.rateLimit({ windowMs: 10 * 60000, limit: 30 });
 r.post('/payments/vote/initialize', initLimit, async (req, res) => {
   const b = z.object({ contestantId: z.string().min(5).max(40), quantity: z.coerce.number().int().min(1).max(1000), email: z.email(), pf_hp: z.string().max(0).optional() }).safeParse(req.body);
   if (!b.success) return res.status(400).json({ error: 'Check the number of votes and your email' }); // "pf_hp" is a honeypot: bots fill it
@@ -42,7 +43,7 @@ async function finalize(reference) {
   });
   return { status: 'paid', kind: v ? 'vote' : 'ticket' };
 }
-r.post('/payments/verify', async (req, res) => { const reference = String(req.body.reference || '').slice(0, 80); res.json(await finalize(reference)); });
+r.post('/payments/verify', checkLimit, async (req, res) => { const reference = String(req.body.reference || '').slice(0, 80); res.json(await finalize(reference)); });
 r.get('/payments/callback', async (req, res) => { const reference = String(req.query.reference || req.query.trxref || '').slice(0, 80); let s = { status: 'failed' }; try { s = await finalize(reference); } catch {} res.redirect(s.kind === 'ticket' ? '/dashboard.html' : `/vote-payment.html?reference=${encodeURIComponent(reference)}&status=${s.status}`); });
 r.post('/payments/webhook', async (req, res) => {
   const sig = Buffer.from(req.get('x-paystack-signature') || '', 'hex'), exp = crypto.createHmac('sha512', process.env.PAYSTACK_SECRET_KEY).update(req.rawBody || '').digest();
