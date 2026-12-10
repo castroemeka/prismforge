@@ -21,7 +21,9 @@ r.post('/payments/ticket/initialize', initLimit, auth, async (req, res) => {
   if (!b.success) return res.status(400).json({ error: 'Choose a ticket and quantity (max 10)' });
   const t = await prisma.ticketType.findUnique({ where: { id: b.data.ticketTypeId }, include: { event: true } }); const u = await prisma.user.findUnique({ where: { id: req.user.id } });
   if (!t || t.event.status !== 'PUBLISHED' || t.event.startsAt < new Date()) return res.status(400).json({ error: 'Tickets are not on sale' });
-  if (t.quantity - t.sold < b.data.quantity) return res.status(409).json({ error: 'Not enough tickets left' });
+  // hold stock for checkouts started in the last 30 minutes
+  const held = await prisma.order.aggregate({ where: { ticketTypeId: t.id, status: 'PENDING', createdAt: { gt: new Date(Date.now() - 30 * 60000) } }, _sum: { quantity: true } });
+  if (t.quantity - t.sold - (held._sum.quantity || 0) < b.data.quantity) return res.status(409).json({ error: 'Not enough tickets left' });
   const amount = t.price * b.data.quantity, reference = ref('TIX');
   await prisma.order.create({ data: { reference, email: u.email, quantity: b.data.quantity, amount, serviceFee: Math.round(amount * FEE() / 100), userId: u.id, eventId: t.eventId, ticketTypeId: t.id } });
   const p = await init(u.email, amount, reference, { kind: 'ticket' });
@@ -33,10 +35,10 @@ async function finalize(reference) {
   const v = await prisma.voteTransaction.findUnique({ where: { reference } }); const o = v ? null : await prisma.order.findUnique({ where: { reference } });
   const rec = v || o; if (!rec) return { status: 'unknown' }; if (rec.status === 'PAID') return { status: 'paid', kind: v ? 'vote' : 'ticket' };
   const d = await paystack('/transaction/verify/' + encodeURIComponent(reference));
-  if (d.status !== 'success' || d.currency !== 'NGN' || d.amount !== rec.amount * 100) { if (d.status === 'failed' || d.status === 'abandoned') await (v ? prisma.voteTransaction : prisma.order).updateMany({ where: { reference, status: 'PENDING' }, data: { status: 'FAILED' } }); return { status: d.status === 'success' ? 'mismatch' : 'failed' }; }
+  if (d.status !== 'success' || d.currency !== 'NGN' || d.amount !== rec.amount * 100) { if (d.status === 'failed') await (v ? prisma.voteTransaction : prisma.order).updateMany({ where: { reference, status: 'PENDING' }, data: { status: 'FAILED' } }); return { status: d.status === 'success' ? 'mismatch' : 'failed' }; }
   await prisma.$transaction(async tx => {
-    if (v) { const n = await tx.voteTransaction.updateMany({ where: { reference, status: 'PENDING' }, data: { status: 'PAID' } }); if (n.count) await tx.contestant.update({ where: { id: v.contestantId }, data: { votes: { increment: v.quantity } } }); }
-    else { const n = await tx.order.updateMany({ where: { reference, status: 'PENDING' }, data: { status: 'PAID' } }); if (n.count) { await tx.ticketType.update({ where: { id: o.ticketTypeId }, data: { sold: { increment: o.quantity } } }); await tx.ticket.createMany({ data: Array.from({ length: o.quantity }, () => ({ code: 'PF-' + crypto.randomBytes(8).toString('hex').toUpperCase(), orderId: o.id, ticketTypeId: o.ticketTypeId })) }); } }
+    if (v) { const n = await tx.voteTransaction.updateMany({ where: { reference, status: { not: 'PAID' } }, data: { status: 'PAID' } }); if (n.count) await tx.contestant.update({ where: { id: v.contestantId }, data: { votes: { increment: v.quantity } } }); }
+    else { const n = await tx.order.updateMany({ where: { reference, status: { not: 'PAID' } }, data: { status: 'PAID' } }); if (n.count) { await tx.ticketType.update({ where: { id: o.ticketTypeId }, data: { sold: { increment: o.quantity } } }); await tx.ticket.createMany({ data: Array.from({ length: o.quantity }, () => ({ code: 'PF-' + crypto.randomBytes(8).toString('hex').toUpperCase(), orderId: o.id, ticketTypeId: o.ticketTypeId })) }); } }
   });
   return { status: 'paid', kind: v ? 'vote' : 'ticket' };
 }

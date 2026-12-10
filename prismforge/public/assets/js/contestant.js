@@ -1,5 +1,5 @@
 (()=>{const root=document.getElementById('contestant-page'),q=new URLSearchParams(location.search),enc=encodeURIComponent,esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const av=(x,l)=>`<div class="avatar${l?' lg':''}">${/^https?:\/\//.test(x.photoUrl||'')?`<img src="${esc(x.photoUrl)}" alt="${esc(x.name)}" referrerpolicy="no-referrer">`:esc(x.name.trim()[0]||'?')}</div>`;
+const av=(x,l)=>`<div class="avatar${l?' lg':''}">${/^(https?:\/\/|\/api\/)/.test(x.photoUrl||'')?`<img src="${esc(x.photoUrl)}" alt="${esc(x.name)}" referrerpolicy="no-referrer">`:esc(x.name.trim()[0]||'?')}</div>`;
 async function run(){try{let slug=q.get('contest');const id=q.get('id');if(!slug){const r=await fetch('/api/voting/contestant/'+enc(id||'')),d=await r.json();if(!r.ok)throw Error(d.error);slug=d.contest.slug}
 const r=await fetch('/api/voting/'+enc(slug)),d=await r.json();if(!r.ok)throw Error(d.error);const C=d.contest,x=C.contestants.find(y=>y.id===id);if(!x)throw Error('Contestant not found');
 const cat=C.categories.find(k=>k.id===x.categoryId),peers=C.contestants.filter(y=>y.categoryId===x.categoryId),pos=peers.findIndex(y=>y.id===x.id),tot=peers.reduce((s,y)=>s+y.votes,0),open=Date.now()<+new Date(C.endsAt)&&Date.now()>=+new Date(C.startsAt),link=y=>`contestant.html?contest=${enc(C.slug)}&id=${enc(y.id)}`;

@@ -11,12 +11,10 @@ function limiter(max, windowMs) {
     h.push(now); hits.set(k, h); next();
   };
 }
-// External callers must send x-api-key = TRANSLATE_API_KEY. Our own website (same host) is allowed without it.
+// The website no longer translates, so every caller must send x-api-key = TRANSLATE_API_KEY.
 function translateAuth(req, res, next) {
   const key = req.get('x-api-key');
   if (key && process.env.TRANSLATE_API_KEY && key === process.env.TRANSLATE_API_KEY) return next();
-  const src = req.get('origin') || req.get('referer') || '';
-  try { if (src && new URL(src).host === req.get('host')) return next(); } catch {}
   res.status(401).json({ error: 'Missing or invalid API key' });
 }
 async function claude(system, user, max = 1500) {

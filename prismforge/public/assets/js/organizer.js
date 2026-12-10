@@ -92,7 +92,7 @@ bind('#fprof',async d=>{ME=(await API('/api/me',{method:'PATCH',body:JSON.string
 bind('#fbank',async d=>{if(!/^\d{10}$/.test(d.number))throw Error('Account number must be 10 digits');wr('pf_bank',{bank:d.bank,number:d.number,name:d.name.trim()});toast('Bank account saved')});
 bind('#fnp',async(d,f)=>{wr('pf_np',Object.fromEntries(['votes','payments','withdrawals','news'].map(k=>[k,f[k].checked])));toast('Preferences saved')});
 bind('#fpw',async(d,f)=>{await API('/api/auth/change-password',{method:'POST',body:JSON.stringify({current:d.current,next:d.next})});f.reset();toast('Password changed')})}
-function wireContact(){$('#fsup').addEventListener('submit',async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));try{const r=await fetch('/api/support',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:ME.name,email:ME.email,subject:d.subject,message:d.message})}),j=await r.json();if(!r.ok)throw Error(j.error);e.currentTarget.reset();toast('Message sent. We will reply by email.')}catch(x){toast(x.message)}})}
+function wireContact(){$('#fsup').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,d=Object.fromEntries(new FormData(f));try{const r=await fetch('/api/support',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:ME.name,email:ME.email,subject:d.subject,message:d.message})}),j=await r.json();if(!r.ok)throw Error(j.error);f.reset();toast('Message sent. We will reply by email.')}catch(x){toast(x.message)}})}
 /* ---------- shell ---------- */
 function paintUser(){$('#pnm').textContent=ME.name;$('#pav').textContent=(ME.name||'O')[0].toUpperCase()}
 function notes(){const n=TX.filter(t=>t.status==='PAID').slice(0,5).map(t=>({t:`${N(t.amount)} vote payment · ${t.contest}`,d:+new Date(t.createdAt)}));return n.length?n:[{t:'Welcome to your organizer workspace',d:now},{t:'Create your first voting contest to get started',d:now}]}
@@ -103,7 +103,7 @@ if(f&&!a){filter=f.dataset.f;return route()}
 if(r&&!a){csel=+r.dataset.ri;return paintCert()}
 if(!a)return;const id=a.dataset.id,c=C.find(x=>x.id===id),act=a.dataset.act;
 const sampleBlock=()=>{if(c&&c.demo){toast('This is a sample contest. Create your own to edit it.');return true}};
-if(act==='new')drawer();else if(act==='edit'){if(!sampleBlock())drawer(c)}
+if(act==='new')location.href='create-contest.html';else if(act==='edit'){if(!sampleBlock())drawer(c)}
 else if(act==='prev'){if(!sampleBlock())window.open('contest.html?slug='+encodeURIComponent(c.slug),'_blank')}
 else if(act==='pub'){if(!sampleBlock())API('/api/voting/'+id,{method:'PATCH',body:JSON.stringify({draft:false})}).then(reload).then(()=>{toast('Contest published');route()}).catch(x=>toast(x.message))}
 else if(act==='wd')wdModal();else if(act==='ticket'){PF.startCreate?PF.startCreate():toast('Reload the page and try again')}
