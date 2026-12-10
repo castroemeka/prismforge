@@ -15,7 +15,7 @@ app.get('/api/health', (_q, r) => r.json({ ok: true, app: 'Prismforge' }));
 app.get('/api/config', (_q, r) => r.json({ serviceChargePercent: Number(process.env.SERVICE_CHARGE_PERCENT || 10), termsVersion: '2026-12' }));
 
 app.use('/api', rl.rateLimit({ windowMs: 60000, limit: 300 })); // global flood guard
-['auth','events','voting','payments','tickets','support'].forEach(n => app.use('/api', require('./routes/' + n)));
+['auth','events','voting','payments','payouts','tickets','support'].forEach(n => app.use('/api', require('./routes/' + n)));
 app.use('/api', require('./routes/ai'));      // /translate and /assistant
 app.use('/api/admin', require('./routes/admin'));
 
