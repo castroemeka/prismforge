@@ -8,7 +8,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'", "'unsafe-inline'"], scriptSrcAttr: ["'unsafe-inline'"], styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'], fontSrc: ['https://fonts.gstatic.com'], imgSrc: ["'self'", 'data:', 'blob:', 'https:'], connectSrc: ["'self'"], frameAncestors: ["'none'"] } } }));
 app.use(cors({ origin: process.env.APP_URL || true }));
-app.use('/api/voting', express.json({ limit: '8mb' })); // contest banner and contestant photos
+app.use('/api/voting', express.json({ limit: '25mb' })); // contest banner and contestant photos
 app.use(express.json({ limit: '1mb', verify: (req, _res, buf) => { req.rawBody = buf; } })); // rawBody needed for Paystack webhook signatures
 
 app.get('/api/health', (_q, r) => r.json({ ok: true, app: 'Prismforge' }));
@@ -21,5 +21,11 @@ app.use('/api/admin', require('./routes/admin'));
 
 app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use('/api', (_q, r) => r.status(404).json({ error: 'Not found' }));
+
+app.use((err, req, res, next) => {
+  console.error('[SERVER ERROR]', err.status || 500, err.message, err.stack);
+  res.status(err.status || 500).json({ error: err.message || 'Internal Server Error' });
+});
+
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`Prismforge running on http://localhost:${port}`));
