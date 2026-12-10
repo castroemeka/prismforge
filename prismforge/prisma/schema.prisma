@@ -133,3 +133,29 @@ model VoteTransaction {
 
   @@index([contestantId, status])
 }
+
+model BankAccount {
+  userId        String   @id
+  bankCode      String
+  bankName      String
+  accountNumber String
+  accountName   String
+  updatedAt     DateTime @updatedAt
+}
+
+model Withdrawal {
+  id            String   @id @default(cuid())
+  reference     String   @unique
+  userId        String
+  amount        Int // naira
+  status        String   @default("PENDING") // PENDING | PROCESSING | PAID | REJECTED | FAILED
+  bankCode      String
+  bankName      String
+  accountNumber String
+  accountName   String
+  transferCode  String?
+  note          String   @default("")
+  createdAt     DateTime @default(now())
+
+  @@index([userId, status])
+}
