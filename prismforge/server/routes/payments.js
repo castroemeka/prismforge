@@ -48,6 +48,7 @@ r.post('/payments/webhook', async (req, res) => {
   const sig = Buffer.from(req.get('x-paystack-signature') || '', 'hex'), exp = crypto.createHmac('sha512', process.env.PAYSTACK_SECRET_KEY).update(req.rawBody || '').digest();
   if (sig.length !== exp.length || !crypto.timingSafeEqual(sig, exp)) return res.sendStatus(401);
   if (req.body.event === 'charge.success') { try { await finalize(req.body.data.reference); } catch (e) { return res.sendStatus(500); } }
+  if (String(req.body.event).startsWith('transfer.')) { try { await require('./payouts').sync(req.body.data.reference); } catch (e) { return res.sendStatus(500); } }
   res.sendStatus(200);
 });
 module.exports = r;
