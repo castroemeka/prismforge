@@ -84,6 +84,11 @@ model Contest {
   about        String       @default("")
   rules        String       @default("")
   eventType    String       @default("Pageant")
+  banner       String?
+  hasBanner    Boolean      @default(false)
+  rankingStyle String       @default("Prestige") // Prestige | Crest | Spotlight | Champion | Headline
+  liveRanking  Boolean      @default(true)
+  draft        Boolean      @default(false)
   categories   Category[]
   pricePerVote Int
   startsAt     DateTime
