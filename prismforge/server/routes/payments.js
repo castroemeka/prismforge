@@ -2,7 +2,8 @@ const r = require('express').Router(); const crypto = require('crypto'); const {
 const { prisma, auth, paystack, ref, FEE } = require('../lib');
 const CHANNELS = ['card', 'bank', 'bank_transfer', 'ussd', 'qr', 'mobile_money']; // all processed on Paystack's hosted page: card data never touches our server
 const initLimit = rl.rateLimit({ windowMs: 10 * 60000, limit: 12, message: { error: 'Too many payment attempts. Please wait a few minutes.' } });
-const cb = () => (process.env.PAYSTACK_CALLBACK_URL || (process.env.APP_URL || 'http://localhost:3000') + '/api/payments/callback');
+// A leftover localhost callback URL would send paying customers to a page that cannot open, so on a live site it is ignored.
+const cb = () => { const u = process.env.PAYSTACK_CALLBACK_URL; return u && !(process.env.NODE_ENV === 'production' && /localhost|127\.0\.0\.1/.test(u)) ? u : (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '') + '/api/payments/callback'; };
 const init = (email, amount, reference, metadata) => paystack('/transaction/initialize', { email, amount: amount * 100, currency: 'NGN', reference, callback_url: cb(), channels: CHANNELS, metadata });
 
 const checkLimit = rl.rateLimit({ windowMs: 10 * 60000, limit: 30 });
