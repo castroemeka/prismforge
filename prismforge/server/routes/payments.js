@@ -11,7 +11,7 @@ r.post('/payments/vote/initialize', initLimit, async (req, res) => {
   const b = z.object({ contestantId: z.string().min(5).max(40), quantity: z.coerce.number().int().min(1).max(1000), email: z.email(), pf_hp: z.string().max(0).optional() }).safeParse(req.body);
   if (!b.success) return res.status(400).json({ error: 'Check the number of votes and your email' }); // "pf_hp" is a honeypot: bots fill it
   const c = await prisma.contestant.findUnique({ where: { id: b.data.contestantId }, include: { contest: true } });
-  const now = new Date(); if (!c || c.contest.draft || now < c.contest.startsAt || now > c.contest.endsAt) return res.status(400).json({ error: 'Voting is not open for this contestant' });
+  const now = new Date(); if (!c || c.contest.draft || c.contest.suspended || now < c.contest.startsAt || now > c.contest.endsAt) return res.status(400).json({ error: 'Voting is not open for this contestant' });
   const amount = c.contest.pricePerVote * b.data.quantity, reference = ref('VOTE'); // price comes from the database, never the browser
   await prisma.voteTransaction.create({ data: { reference, email: b.data.email.toLowerCase(), quantity: b.data.quantity, amount, contestantId: c.id, ip: req.ip } });
   const p = await init(b.data.email, amount, reference, { kind: 'vote', contestantId: c.id });
