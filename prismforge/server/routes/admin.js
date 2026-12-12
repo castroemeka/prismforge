@@ -14,4 +14,13 @@ router.patch('/events/:id/status', async (req, res) => {
   if (!['DRAFT', 'PUBLISHED', 'SUSPENDED'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
   res.json({ event: await prisma.event.update({ where: { id: req.params.id }, data: { status } }) });
 });
+router.get('/contests', async (_q, r) => {
+  const list = await prisma.contest.findMany({ select: { id: true, slug: true, title: true, draft: true, suspended: true, startsAt: true, endsAt: true, organizerId: true }, orderBy: { startsAt: 'desc' }, take: 200 });
+  const users = await prisma.user.findMany({ where: { id: { in: list.map(c => c.organizerId) } }, select: { id: true, email: true } });
+  r.json({ contests: list.map(c => ({ ...c, organizer: users.find(u => u.id === c.organizerId)?.email || '' })) });
+});
+router.patch('/contests/:id/suspend', async (req, res) => {
+  if (typeof req.body.suspended !== 'boolean') return res.status(400).json({ error: 'Invalid request' });
+  res.json({ ok: !!(await prisma.contest.update({ where: { id: req.params.id }, data: { suspended: req.body.suspended } })) });
+});
 module.exports = router;
