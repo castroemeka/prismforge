@@ -54,7 +54,7 @@ model Order {
   quantity     Int
   amount       Int // naira, gross
   serviceFee   Int // 10% of amount
-  status       String     @default("PENDING") // PENDING | PAID | FAILED
+  status       String     @default("PENDING") // PENDING | PAID | FAILED | REVERSED
   userId       String
   user         User       @relation(fields: [userId], references: [id])
   eventId      String
@@ -159,4 +159,17 @@ model Withdrawal {
   createdAt     DateTime @default(now())
 
   @@index([userId, status])
+}
+
+model VoteAdjustment {
+  id           String   @id @default(cuid())
+  contestantId String
+  adminId      String
+  kind         String   @default("REMOVED") // REMOVED (fraud) | RECOVERED (verified by Paystack) | MANUAL_ADD
+  reference    String?
+  quantity     Int
+  reason       String
+  createdAt    DateTime @default(now())
+
+  @@index([contestantId])
 }
